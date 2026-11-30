@@ -98,7 +98,7 @@ input::placeholder{
     padding: 1% 18%;
   }
   .middle{
-    flex: 0;
+    flex: 0.6;
     margin-top: 12dvh;
     margin-bottom: 3dvh;
 

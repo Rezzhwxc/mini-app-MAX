@@ -106,7 +106,7 @@ input::placeholder{
 
   color: var(--font-color);
   font-family: 'Inter';
-  font-size: 16px;
+  font-size: 18px;
   text-align: center;
 
   /* появление, затем исчезновение за 0.3с до удаления из DOM */

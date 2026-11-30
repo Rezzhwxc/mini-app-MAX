@@ -63,7 +63,7 @@ input::placeholder{
 
 #confirmId{
   width: 100%;
-  height: clamp(56px, 7vw, 64px);
+  height: clamp(56px, 7vw, 62px);
   background: transparent;
   outline: none;
   cursor: pointer;
@@ -73,18 +73,48 @@ input::placeholder{
 
   margin-top: 30px;
   
-  font-size: clamp(20px, 2.5vw, 28px);
+  font-size: clamp(20px, 2.5vw, 24px);
   font-family: 'Inter', sans-serif;
   font-weight: 500;
   letter-spacing: 3%;
   color: var(--font-color);
 }
 #confirmId:hover{
-  scale: 1.04;
+  scale: 1.034;
   background: rgba(255, 255, 255, 0.1)
 }
 #confirmId:active{
   scale: 1;
+}
+
+.toast{
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+
+  width: calc(100% - 32px);
+  max-width: 480px;
+  box-sizing: border-box;
+  padding: 14px 20px;
+
+  background: rgba(255, 255, 255, 0.180);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 16px;
+  backdrop-filter: blur(8px);
+
+  color: var(--font-color);
+  font-family: 'Inter';
+  font-size: 16px;
+  text-align: center;
+
+  /* появление, затем исчезновение за 0.3с до удаления из DOM */
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+}
+
+.login-card{
+  display: contents; /* на телефоне обёртка не влияет на вёрстку */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -96,11 +126,30 @@ input::placeholder{
 @media (min-width: 768px) {
   .auth-screen{
     padding: 1% 18%;
+    justify-content: center;   /* всё по центру по вертикали */
+    align-items: center;
+    gap: 40px;
   }
+
+  .login-card{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    width: 100%;
+    max-width: 580px;
+    box-sizing: border-box;
+    padding: 40px; padding-top: 32px;
+
+    background: rgba(255, 255, 255, 0.180);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 24px;
+    backdrop-filter: blur(8px);
+  }
+
   .middle{
-    flex: 0.6;
-    margin-top: 12dvh;
-    margin-bottom: 3dvh;
+    flex: none;    
+    margin: 0;      
 
     & input{
       height: clamp(56px, 7vw, 68px);
@@ -108,6 +157,11 @@ input::placeholder{
       border-radius: 20px;
     }
   }
+
+  #confirmId{
+    margin-top: 20px;
+  }
+
   input::placeholder{
     font-size: 22px;
   }

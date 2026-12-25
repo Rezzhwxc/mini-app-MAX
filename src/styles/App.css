@@ -1,168 +1,109 @@
-body{
-  margin: 0; padding: 0;
-  background-color: var(--bg-color);
+/* Глобальные элементы приложения: экран загрузки/авторизации и toast */
+
+body {
+  margin: 0;
+  padding: 0;
 }
 
-.auth-screen{
-  /* background: linear-gradient(135deg, var(--design-color1), var(--design-color2)); DEFAULT BG */
+.auth-screen {
+  --design-color1: #3a5fc2;
+  --design-color2: #58a292;
+  --font-color: #ffffff;
+
   background: linear-gradient(135deg, var(--design-color1), var(--design-color2), var(--design-color1));
   background-size: 300% 200%;
   animation: gradientMove 5s ease infinite;
 
   min-height: 100dvh;
   width: 100%;
-
   display: flex;
   flex-direction: column;
-  padding: 6%;
-  box-sizing: border-box;
-
-  color: var(--font-color);
-}
-
-h1{
-  letter-spacing: 8%;
-  font-size: clamp(24px, 4vw, 40px);
-  user-select: none;
-  -webkit-user-select: none; 
-  text-align: center;
-  margin: 10px 0;
-  font-family: 'Inter';
-  font-weight: 700;
-}
-
-.middle{
-  width: 100%;
-  flex: 1;
-  display: flex;
-  gap: 10px;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-
-  text-align: left;
-  color:var(--font-color);
-  font-size: 18px;
-  font-family: 'Inter';
-
-  & input{
-    width: 100%;
-    height: 52px;
-    border-radius: 10px;
-    background-color: #1B1B1B;
-    outline: none;
-    border: none;
-    color: var(--font-color);
-    font-family: 'Inter'; font-size: 20px; text-align: center;
-  }
-}
-input::placeholder{
-  padding: 0px 16px; 
-  font-family: 'Inter'; font-size: 15px;  text-align: start;
-  user-select: none;
-}
-
-#confirmId{
-  width: 100%;
-  height: clamp(56px, 7vw, 62px);
-  background: transparent;
-  outline: none;
-  cursor: pointer;
-  border: 1px solid var(--font-color);
-  border-radius: 12px;
-  transition: all ease 0.3s;
-
-  margin-top: 30px;
-  
-  font-size: clamp(20px, 2.5vw, 24px);
-  font-family: 'Inter', sans-serif;
-  font-weight: 500;
-  letter-spacing: 3%;
+  padding: 20px;
+  box-sizing: border-box;
   color: var(--font-color);
-}
-#confirmId:hover{
-  scale: 1.034;
-  background: rgba(255, 255, 255, 0.1)
-}
-#confirmId:active{
-  scale: 1;
+  overflow-y: auto;
 }
 
-.toast{
+.auth-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  text-align: center;
+}
+
+.auth-loading .spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+.auth-modal-wrap {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  justify-content: center;
+}
+
+.toast {
   position: fixed;
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1000;
+  z-index: 10000;
 
   width: calc(100% - 32px);
   max-width: 480px;
   box-sizing: border-box;
   padding: 14px 20px;
 
-  background: rgba(255, 255, 255, 0.180);
+  background: rgba(255, 255, 255, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 16px;
   backdrop-filter: blur(8px);
 
-  color: var(--font-color);
-  font-family: 'Inter';
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
   font-size: 18px;
   text-align: center;
 
-  /* появление, затем исчезновение за 0.3с до удаления из DOM */
   animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
 }
 
-.login-card{
-  display: contents; /* на телефоне обёртка не влияет на вёрстку */
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -20px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, -20px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body {
+  .auth-screen {
     animation: none;
   }
-}
 
-@media (min-width: 768px) {
-  .auth-screen{
-    padding: 1% 18%;
-    justify-content: center;   /* всё по центру по вертикали */
-    align-items: center;
-    gap: 40px;
-  }
-
-  .login-card{
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-
-    width: 100%;
-    max-width: 580px;
-    box-sizing: border-box;
-    padding: 40px; padding-top: 32px;
-
-    background: rgba(255, 255, 255, 0.180);
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: 24px;
-    backdrop-filter: blur(8px);
-  }
-
-  .middle{
-    flex: none;    
-    margin: 0;      
-
-    & input{
-      height: clamp(56px, 7vw, 68px);
-      font-size: 22px;
-      border-radius: 20px;
-    }
-  }
-
-  #confirmId{
-    margin-top: 20px;
-  }
-
-  input::placeholder{
-    font-size: 22px;
+  .auth-loading .spinner {
+    animation: none;
   }
 }

@@ -1,17 +1,5 @@
-*{
-  margin: 0px; padding: 0px;
-  overflow-y: hidden;
-}
+/* Базовые стили приложения: шрифты Inter и общие сбросы */
 
-:root{
-  --bg-color: #17181c; /* background */
-  --font-color: #FFFFFF; /* font */
-
-  --design-color1: #3A5FC2; /* first color */
-  --design-color2: #58A292; /* second color */
-}
-
-/* Regular Inter */
 @font-face {
   font-family: 'Inter';
   src: url(/fonts/Inter-Regular.otf) format('opentype');
@@ -20,7 +8,6 @@
   font-display: swap;
 }
 
-/* Medium */
 @font-face {
   font-family: 'Inter';
   src: url(/fonts/Inter-Medium.otf) format('opentype');
@@ -29,7 +16,6 @@
   font-display: swap;
 }
 
-/* SemiBold */
 @font-face {
   font-family: 'Inter';
   src: url(/fonts/Inter-SemiBold.otf) format('opentype');
@@ -38,7 +24,6 @@
   font-display: swap;
 }
 
-/* Bold */
 @font-face {
   font-family: 'Inter';
   src: url(/fonts/Inter-Bold.otf) format('opentype');
@@ -47,24 +32,21 @@
   font-display: swap;
 }
 
-@keyframes gradientMove {
-  0%{
-    background-position: 0% 50%; /* starts at left */
-  }
-  50%{
-    background-position: 100% 50%; /* swift to right */
-  }
-  100%{
-    background-position: 0% 50%; /* end to back */
-  }
+@font-face {
+  font-family: 'Inter';
+  src: url(/fonts/Inter-ExtraBold.otf) format('opentype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
 }
 
-@keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, -20px); }
-  to   { opacity: 1; transform: translate(-50%, 0); }
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
 }
 
-@keyframes toastOut {
-  from { opacity: 1; transform: translate(-50%, 0); }
-  to   { opacity: 0; transform: translate(-50%, -20px); }
+#root {
+  min-height: 100dvh;
 }

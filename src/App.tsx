@@ -1,47 +1,198 @@
-import { useState, useEffect } from 'react'
-import './styles/App.css'
+import { useCallback, useEffect, useState } from 'react';
+import './styles/App.css';
 
-import AuthPage from './pages/Auth'
-import MenuPage from './pages/Menu'
-import CartPage from './pages/Cart'
+import { ENDPOINTS, getJson, postJson } from './api/client';
+import type { AuthMethod, SessionInfo } from './api/types';
+import AuthPage from './pages/Auth';
+import CartPage from './pages/Cart';
+import MenuPage from './pages/Menu';
+import OrdersPage from './pages/Orders';
+import { getInitData, getWebApp } from './utils/maxBridge';
 
-type Screen = 'auth' | 'menu' | 'cart'
-type Toast = { text: string; key: number } | null
+type Screen = 'menu' | 'cart' | 'orders';
+
+type AuthState =
+  | { status: 'loading' }
+  | { status: 'unauthorized'; mode: 'fallback' | 'max-bind' }
+  | { status: 'authorized'; employeeId: string; authMethod: AuthMethod };
+
+type MaxAuthResponse = {
+  authorized?: boolean;
+  employeeId?: string;
+  authMethod?: string;
+  code?: string;
+};
 
 function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('auth')
-  const [userId, setUserId] = useState('')
-  const [toast, setToast] = useState<Toast>(null)
+  const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
+  const [screen, setScreen] = useState<Screen>('menu');
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
+    let cancelled = false;
 
-  const showError = (text: string) => setToast({ text, key: Date.now() })
+    async function bootstrap() {
+      const initData = getInitData();
 
-  const handleLogin = (id: string) => {
-    setUserId(id)
-    setToast(null)
-    setCurrentScreen('menu')
+      if (initData) {
+        try {
+          const { response, data } = await postJson<MaxAuthResponse>(ENDPOINTS.maxAuth, { initData });
+          if (cancelled) return;
+
+          if (response.ok && data?.authorized && data.employeeId) {
+            setAuth({
+              status: 'authorized',
+              employeeId: data.employeeId,
+              authMethod: 'max',
+            });
+            return;
+          }
+
+          if (response.status === 401 && data?.code === 'max_not_linked') {
+            setAuth({ status: 'unauthorized', mode: 'max-bind' });
+            return;
+          }
+        } catch (error) {
+          console.error('Ошибка MAX-авторизации:', error);
+        }
+
+        if (!cancelled) setAuth({ status: 'unauthorized', mode: 'fallback' });
+        return;
+      }
+
+      try {
+        const { response, data } = await getJson<SessionInfo>(ENDPOINTS.me);
+        if (cancelled) return;
+
+        if (response.ok && data?.authorized && data.employeeId) {
+          setAuth({
+            status: 'authorized',
+            employeeId: data.employeeId,
+            authMethod: data.authMethod === 'max' ? 'max' : 'code',
+          });
+          return;
+        }
+      } catch {
+        // Сервер недоступен — показываем экран входа.
+      }
+
+      if (!cancelled) setAuth({ status: 'unauthorized', mode: 'fallback' });
+    }
+
+    bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const backButton = getWebApp()?.BackButton;
+    if (!backButton) return;
+
+    const handleBack = () => {
+      setScreen(current => (current === 'menu' ? current : 'menu'));
+    };
+
+    if (auth.status !== 'authorized' || screen === 'menu') {
+      backButton.hide?.();
+      return;
+    }
+
+    backButton.show?.();
+    backButton.onClick?.(handleBack);
+
+    return () => {
+      backButton.offClick?.(handleBack);
+    };
+  }, [auth.status, screen]);
+
+  const handleAuthorized = useCallback((employeeId: string, authMethod: AuthMethod) => {
+    setAuth({ status: 'authorized', employeeId, authMethod });
+    setScreen('menu');
+  }, []);
+
+  const handleNavigate = useCallback((nextScreen: Screen) => {
+    setScreen(nextScreen);
+  }, []);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    let success = false;
+    try {
+      const initData = getInitData();
+      const response = await fetch(ENDPOINTS.logout, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(initData ? { initData } : {}),
+      });
+      if (!response.ok && response.status !== 401) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      success = true;
+    } catch (error) {
+      console.error('Не удалось выйти:', error);
+    } finally {
+      setLoggingOut(false);
+    }
+
+    if (success) {
+      setAuth({ status: 'unauthorized', mode: 'fallback' });
+      setScreen('menu');
+    }
+  };
+
+  const handleSessionExpired = useCallback(() => {
+    setAuth({ status: 'unauthorized', mode: 'fallback' });
+    setScreen('menu');
+  }, []);
+
+  if (auth.status === 'loading') {
+    return (
+      <div className="auth-screen">
+        <div className="auth-loading" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Загрузка...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (auth.status === 'unauthorized') {
+    return <AuthPage mode={auth.mode} onAuthorized={handleAuthorized} />;
+  }
+
+  if (screen === 'cart') {
+    return (
+      <CartPage
+        employeeId={auth.employeeId}
+        onNavigate={handleNavigate}
+        onLogout={handleLogout}
+        onSessionExpired={handleSessionExpired}
+      />
+    );
+  }
+
+  if (screen === 'orders') {
+    return (
+      <OrdersPage
+        employeeId={auth.employeeId}
+        onNavigate={handleNavigate}
+        onLogout={handleLogout}
+        onSessionExpired={handleSessionExpired}
+      />
+    );
   }
 
   return (
-    <>
-      {toast && (
-        <div className="toast" key={toast.key} role="alert">
-          {toast.text}
-        </div>
-      )}
-
-      {currentScreen === 'auth' && (
-        <AuthPage onSuccess={handleLogin} onError={showError} />
-      )}
-      {currentScreen === 'menu' && <MenuPage />}
-      {currentScreen === 'cart' && <CartPage />}
-    </>
-  )
+    <MenuPage
+      employeeId={auth.employeeId}
+      onNavigate={handleNavigate}
+      onLogout={handleLogout}
+    />
+  );
 }
 
-export default App
+export default App;

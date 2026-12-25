@@ -49,4 +49,13 @@ body {
 
 #root {
   min-height: 100dvh;
+  display: flow-root;
+}
+
+/* Обёртка MaxUI не должна перекрывать фон страницы своим цветом темы:
+   фон и цвета задают наши стили (светлая/тёмная тема через prefers-color-scheme). */
+#root > .max-ui-root {
+  display: flow-root;
+  min-height: 100dvh;
+  background-color: transparent;
 }

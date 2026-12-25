@@ -3,6 +3,7 @@ import './styles/App.css';
 
 import { ENDPOINTS, getJson, postJson } from './api/client';
 import type { AuthMethod, SessionInfo } from './api/types';
+import ConfirmModal from './components/ConfirmModal';
 import AuthPage from './pages/Auth';
 import CartPage from './pages/Cart';
 import MenuPage from './pages/Menu';
@@ -27,6 +28,7 @@ function App() {
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
   const [screen, setScreen] = useState<Screen>('menu');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,9 +146,18 @@ function App() {
     }
   };
 
+  const confirmLogout = () => {
+    setLogoutConfirmOpen(false);
+    void handleLogout();
+  };
+
   const handleSessionExpired = useCallback(() => {
     setAuth({ status: 'unauthorized', mode: 'fallback' });
     setScreen('menu');
+  }, []);
+
+  const requestLogout = useCallback(() => {
+    setLogoutConfirmOpen(true);
   }, []);
 
   if (auth.status === 'loading') {
@@ -164,34 +175,54 @@ function App() {
     return <AuthPage mode={auth.mode} onAuthorized={handleAuthorized} />;
   }
 
+  const logoutWarning = auth.authMethod === 'max'
+    ? 'Аккаунт MAX будет отвязан от ID сотрудника. При следующем входе потребуется снова подтвердить код на почту.'
+    : 'Для продолжения работы потребуется снова войти по ID и подтвердить код на почту.';
+
+  let page;
   if (screen === 'cart') {
-    return (
+    page = (
       <CartPage
         employeeId={auth.employeeId}
         onNavigate={handleNavigate}
-        onLogout={handleLogout}
+        onLogout={requestLogout}
         onSessionExpired={handleSessionExpired}
       />
     );
-  }
-
-  if (screen === 'orders') {
-    return (
+  } else if (screen === 'orders') {
+    page = (
       <OrdersPage
         employeeId={auth.employeeId}
         onNavigate={handleNavigate}
-        onLogout={handleLogout}
+        onLogout={requestLogout}
         onSessionExpired={handleSessionExpired}
+      />
+    );
+  } else {
+    page = (
+      <MenuPage
+        employeeId={auth.employeeId}
+        onNavigate={handleNavigate}
+        onLogout={requestLogout}
       />
     );
   }
 
   return (
-    <MenuPage
-      employeeId={auth.employeeId}
-      onNavigate={handleNavigate}
-      onLogout={handleLogout}
-    />
+    <>
+      {page}
+      {logoutConfirmOpen && (
+        <ConfirmModal
+          title="Выйти из аккаунта?"
+          text={logoutWarning}
+          confirmText={loggingOut ? 'Выходим...' : 'Выйти'}
+          cancelText="Отмена"
+          danger
+          onConfirm={confirmLogout}
+          onCancel={() => setLogoutConfirmOpen(false)}
+        />
+      )}
+    </>
   );
 }
 

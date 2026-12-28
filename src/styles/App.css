@@ -78,6 +78,28 @@ body:has(.auth-screen) {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+
+/* Экранная клавиатура открыта: нижний safe-area оказывается под ней,
+   поэтому не тратим на него место, а карточку делаем компактнее. */
+:root[data-auth-keyboard="true"] .auth-modal-wrap {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: 12px;
+}
+
+:root[data-auth-keyboard="true"] .auth-modal {
+  gap: 10px;
+  padding: 16px 16px 14px;
+}
+
+:root[data-auth-keyboard="true"] .auth-form {
+  gap: 10px;
+}
+
+/* Подсказка не нужна, пока пользователь вводит данные, а место над клавиатурой ограничено. */
+:root[data-auth-keyboard="true"] .auth-hint {
+  display: none;
 }
 
 .toast {

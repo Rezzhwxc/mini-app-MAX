@@ -45,6 +45,7 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
   const captchaInputRef = useRef<HTMLInputElement>(null);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
   const codeErrorTimer = useRef<number | null>(null);
+  const modalWrapRef = useRef<HTMLDivElement>(null);
 
   const idValid = ID_RE.test(employeeId.trim()) && employeeId.trim().length <= ID_MAX_LENGTH
     && Number(employeeId.trim()) > 0;
@@ -109,30 +110,115 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
   }, [step]);
 
   // На iOS Safari клавиатура не меняет layout viewport, а уменьшает только visualViewport.
-  // Передаём его размеры и смещение в CSS, чтобы контейнер формы оставался в видимой области.
+  // Передаём его размеры и смещение в CSS, чтобы контейнер формы оставался в видимой области
+  // над клавиатурой. Если карточка не помещается в оставшуюся высоту, прокручиваем её
+  // внутри этой области к активному полю (iOS сам может увести visualViewport вниз).
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    const wrap = modalWrapRef.current;
+    if (!viewport || !wrap) return;
+
+    let rafId = 0;
+    let settleTimer = 0;
+    const focusTimers: number[] = [];
+
+    const scrollFocusedIntoView = () => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !wrap.contains(active)) return;
+
+      // Клавиатура закрылась / карточка снова помещается — возвращаем к началу.
+      if (wrap.scrollHeight <= wrap.clientHeight + 1) {
+        wrap.scrollTop = 0;
+        return;
+      }
+
+      const wrapRect = wrap.getBoundingClientRect();
+      const fieldRect = active.getBoundingClientRect();
+      const wrapStyle = window.getComputedStyle(wrap);
+      // Верхний отступ учитывает safe-area (вырез/статус-бар), нижний — отступ от края.
+      const topInset = Math.max(parseFloat(wrapStyle.paddingTop) || 0, 12);
+      const bottomInset = Math.max(parseFloat(wrapStyle.paddingBottom) || 0, 12);
+
+      if (fieldRect.bottom > wrapRect.bottom - bottomInset) {
+        wrap.scrollTop += fieldRect.bottom - wrapRect.bottom + bottomInset;
+      } else if (fieldRect.top < wrapRect.top + topInset) {
+        wrap.scrollTop -= wrapRect.top + topInset - fieldRect.top;
+      }
+    };
+
+    const scheduleScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(scrollFocusedIntoView);
+      window.clearTimeout(settleTimer);
+      // iOS анимирует клавиатуру ~250–300 мс: проверяем позицию после её появления.
+      settleTimer = window.setTimeout(scrollFocusedIntoView, 320);
+    };
 
     const sync = () => {
-      root.style.setProperty('--auth-vt', `${Math.round(viewport.offsetTop)}px`);
-      root.style.setProperty('--auth-vl', `${Math.round(viewport.offsetLeft)}px`);
-      root.style.setProperty('--auth-vw', `${Math.round(viewport.width)}px`);
-      root.style.setProperty('--auth-vvh', `${Math.round(viewport.height)}px`);
+      root.style.setProperty('--auth-vt', `${viewport.offsetTop}px`);
+      root.style.setProperty('--auth-vl', `${viewport.offsetLeft}px`);
+      root.style.setProperty('--auth-vw', `${viewport.width}px`);
+      root.style.setProperty('--auth-vvh', `${viewport.height}px`);
+
+      // В открытой клавиатуре нижний safe-area не нужен (он под клавиатурой),
+      // а компактные отступы помогают карточке поместиться над ней.
+      const keyboardOpen = window.innerHeight - viewport.height > 120;
+      if (keyboardOpen) {
+        root.dataset.authKeyboard = 'true';
+      } else {
+        delete root.dataset.authKeyboard;
+      }
+
+      scheduleScroll();
     };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !wrap.contains(target)) return;
+      scheduleScroll();
+      focusTimers.push(
+        window.setTimeout(scrollFocusedIntoView, 120),
+        window.setTimeout(scrollFocusedIntoView, 380),
+      );
+    };
+
+    const handleFocusOut = () => {
+      scheduleScroll();
+    };
+
+    const handleOrientationChange = () => {
+      window.setTimeout(sync, 150);
+    };
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(scheduleScroll)
+      : null;
+    resizeObserver?.observe(wrap);
+    if (wrap.firstElementChild instanceof HTMLElement) {
+      resizeObserver?.observe(wrap.firstElementChild);
+    }
 
     sync();
     viewport.addEventListener('resize', sync);
     viewport.addEventListener('scroll', sync);
     window.addEventListener('resize', sync);
-    window.addEventListener('orientationchange', sync);
+    window.addEventListener('orientationchange', handleOrientationChange);
+    wrap.addEventListener('focusin', handleFocusIn);
+    wrap.addEventListener('focusout', handleFocusOut);
 
     return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      focusTimers.forEach(timer => window.clearTimeout(timer));
+      resizeObserver?.disconnect();
       viewport.removeEventListener('resize', sync);
       viewport.removeEventListener('scroll', sync);
       window.removeEventListener('resize', sync);
-      window.removeEventListener('orientationchange', sync);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      wrap.removeEventListener('focusin', handleFocusIn);
+      wrap.removeEventListener('focusout', handleFocusOut);
+      delete root.dataset.authKeyboard;
       root.style.removeProperty('--auth-vt');
       root.style.removeProperty('--auth-vl');
       root.style.removeProperty('--auth-vw');
@@ -256,7 +342,11 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
     if (!isMaxMode && !captchaVisible) {
       setCaptchaVisible(true);
       if (!captcha) loadCaptcha();
-      window.setTimeout(() => captchaInputRef.current?.focus(), 0);
+      // На тач-устройствах не открываем клавиатуру автоматически: капча должна
+      // быть видна целиком, а клавиатура появится по тапу на поле ввода.
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        window.setTimeout(() => captchaInputRef.current?.focus(), 0);
+      }
       return;
     }
 
@@ -420,7 +510,7 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
   if (step === 'code') {
     return (
       <div className="auth-screen">
-        <div className="auth-modal-wrap">
+        <div className="auth-modal-wrap" ref={modalWrapRef}>
           <div className="auth-modal">
             <h2>ПОДТВЕРЖДЕНИЕ</h2>
             <form
@@ -476,7 +566,7 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
 
   return (
     <div className="auth-screen">
-      <div className="auth-modal-wrap">
+      <div className="auth-modal-wrap" ref={modalWrapRef}>
         <div className="auth-modal">
           <h2>{isMaxMode ? 'ПРИВЯЗКА АККАУНТА MAX' : 'ВХОД'}</h2>
           <form

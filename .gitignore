@@ -28,4 +28,8 @@ dist-ssr
 
 # Local server data
 /data/
-.env.local
+
+# Environment variables
+.env
+.env.*
+!.env.example

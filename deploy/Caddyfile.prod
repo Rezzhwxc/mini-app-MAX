@@ -1,0 +1,55 @@
+# Production-конфиг Caddy для мини-аппа MAX.
+#
+# Переменные окружения Caddy (необязательно):
+#   BUFFET_MAX_DOMAIN    — публичный HTTPS-домен мини-аппа (по умолчанию max-buffet.example.edu)
+#   BUFFET_MAX_API_PORT  — порт локального Express API (по умолчанию 3000)
+#
+# Ожидаемая раскладка на сервере:
+#   /opt/buffet/mini-app-MAX/dist — сборка после `npm run build`
+#   127.0.0.1:3000                — Express API мини-аппа
+#
+# ВАЖНО: перед запуском замените max-buffet.example.edu на реальный домен,
+# а затем укажите этот HTTPS-адрес в настройках мини-аппа MAX.
+
+{$BUFFET_MAX_DOMAIN:max-buffet.example.edu} {
+	encode zstd gzip
+
+	root * /opt/buffet/mini-app-MAX/dist
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		# X-Frame-Options и frame-ancestors намеренно не заданы: мини-апп открывается внутри клиента MAX.
+		# script-src/connect-src/frame-src разрешают официальный скрипт MAX Bridge.
+		# Если в консоли MAX появятся заблокированные CSP ресурсы MAX, домены нужно добавить в соответствующую директиву.
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://st.max.ru; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://st.max.ru; frame-src https://st.max.ru; base-uri 'self'; form-action 'self'; object-src 'none'"
+		-Server
+	}
+
+	# API проксируется на локальный Express (порт 3000).
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:{$BUFFET_MAX_API_PORT:3000}
+	}
+
+	# SPA-статика: файл, если существует, иначе index.html. Листинг каталогов выключен, dotfiles скрыты.
+	handle {
+		try_files {path} /index.html
+		file_server {
+			hide .*
+		}
+	}
+
+	# Хэшированные ассеты Vite кэшируем надолго, index.html не кэшируем.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@index path / /index.html
+	header @index Cache-Control "no-cache"
+
+	log {
+		output stderr
+		format console
+	}
+}

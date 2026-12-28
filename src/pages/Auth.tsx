@@ -108,6 +108,38 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
     }
   }, [step]);
 
+  // На iOS Safari клавиатура не меняет layout viewport, а уменьшает только visualViewport.
+  // Передаём его размеры и смещение в CSS, чтобы контейнер формы оставался в видимой области.
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    const sync = () => {
+      root.style.setProperty('--auth-vt', `${Math.round(viewport.offsetTop)}px`);
+      root.style.setProperty('--auth-vl', `${Math.round(viewport.offsetLeft)}px`);
+      root.style.setProperty('--auth-vw', `${Math.round(viewport.width)}px`);
+      root.style.setProperty('--auth-vvh', `${Math.round(viewport.height)}px`);
+    };
+
+    sync();
+    viewport.addEventListener('resize', sync);
+    viewport.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      viewport.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+      root.style.removeProperty('--auth-vt');
+      root.style.removeProperty('--auth-vl');
+      root.style.removeProperty('--auth-vw');
+      root.style.removeProperty('--auth-vvh');
+    };
+  }, []);
+
   useEffect(() => {
     return () => {
       if (codeErrorTimer.current) window.clearTimeout(codeErrorTimer.current);
@@ -510,12 +542,14 @@ export default function AuthPage({ mode, onAuthorized }: Props) {
                   id="captchaInput"
                   placeholder="Введите буквы с картинки"
                   autoComplete="off"
+                  autoCapitalize="none"
                   spellCheck={false}
                   maxLength={8}
                   value={captchaInput}
                   className={fieldError === 'captchaInput' ? 'input-error' : undefined}
                   onChange={event => {
-                    setCaptchaInput(event.target.value);
+                    // Регистр не важен: значение всегда приводим к нижнему.
+                    setCaptchaInput(event.target.value.toLowerCase());
                     clearError();
                   }}
                 />

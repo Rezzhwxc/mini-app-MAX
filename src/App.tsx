@@ -8,7 +8,7 @@ import AuthPage from './pages/Auth';
 import CartPage from './pages/Cart';
 import MenuPage from './pages/Menu';
 import OrdersPage from './pages/Orders';
-import { getInitData, getWebApp } from './utils/maxBridge';
+import { getInitData, getWebApp, hasMaxInitData } from './utils/maxBridge';
 
 type Screen = 'menu' | 'cart' | 'orders';
 
@@ -88,6 +88,10 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // Вне клиента MAX (обычный браузер) транспорт MAX Bridge недоступен:
+    // любой вызов BackButton.show/hide даёт предупреждение в консоли.
+    if (!hasMaxInitData()) return;
+
     const backButton = getWebApp()?.BackButton;
     if (!backButton) return;
 

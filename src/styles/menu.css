@@ -426,13 +426,9 @@
 }
 
 .card-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: auto;
-  height: 40px;
   margin-top: 0;
-  padding: 0 18px;
+  padding: 11px 18px;
   background: var(--color-primary);
   color: var(--color-white);
   border: 1px solid var(--color-primary);
@@ -521,29 +517,6 @@
 
 /* ==================== 4. АВТОРИЗАЦИЯ ==================== */
 
-.auth-overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: rgba(15, 18, 26, 0.45);
-  backdrop-filter: blur(12px);
-  z-index: 9999;
-}
-
-.auth-overlay.hidden { display: none; }
-
-html:has(.auth-overlay:not(.hidden)),
-body:has(.auth-overlay:not(.hidden)) {
-  overflow: hidden;
-  height: 100%;
-  overscroll-behavior: none;
-}
-
 .auth-modal {
   position: relative;
   display: flex;
@@ -589,11 +562,6 @@ body:has(.auth-overlay:not(.hidden)) {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.09em;
-}
-
-#authOverlay .auth-modal h2 {
-  font-size: 16px;
-  letter-spacing: 0.02em;
 }
 
 .auth-field {
@@ -650,6 +618,14 @@ body:has(.auth-overlay:not(.hidden)) {
   box-shadow: 0 0 0 4px rgba(58, 94, 195, 0.12);
 }
 
+.auth-modal #captchaInput {
+  text-transform: lowercase;
+}
+
+.auth-modal #captchaInput::placeholder {
+  text-transform: none;
+}
+
 .custom-captcha-box {
   display: flex;
   flex-direction: column;
@@ -704,7 +680,7 @@ body:has(.auth-overlay:not(.hidden)) {
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
   background-color: #E7EAF0;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .auth-modal button.custom-captcha-refresh {
@@ -811,7 +787,9 @@ body:has(.auth-overlay:not(.hidden)) {
 }
 
 .auth-modal .code-boxes input {
+  flex: 1 1 0;
   width: 100%;
+  min-width: 0;
   max-width: 54px;
   height: 58px;
   padding: 0;
@@ -900,7 +878,7 @@ body:has(.auth-overlay:not(.hidden)) {
     z-index: 30;
     width: auto;
     margin: 0 -14px;
-    padding: 8px 14px 6px;
+    padding: 16px 14px 6px;
     background-color: var(--menu-sticky-bg);
     flex-wrap: wrap;
     row-gap: 8px;
@@ -999,8 +977,7 @@ body:has(.auth-overlay:not(.hidden)) {
   }
 
   .card-btn {
-    height: 38px;
-    padding: 0 12px;
+    padding: 10px 12px;
     font-size: 14px;
   }
 
@@ -1027,15 +1004,37 @@ body:has(.auth-overlay:not(.hidden)) {
 
   #index-search { font-size: 16px; }
 
-  .auth-modal {
-    padding: 28px 22px 30px;
+  .auth-modal-wrap {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 
-  .auth-form { max-width: none; }
+  .auth-modal {
+    gap: 14px;
+    padding: 18px 18px 16px;
+  }
 
-  .auth-modal h2,
-  #authOverlay .auth-modal h2 {
-    font-size: 20px;
+  .auth-form {
+    gap: 12px;
+    max-width: none;
+  }
+
+  .auth-field { gap: 6px; }
+
+  .custom-captcha-box { gap: 8px; }
+
+  .custom-captcha-row { gap: 8px; }
+
+  .custom-captcha-img,
+  .auth-modal button.custom-captcha-refresh {
+    height: 60px;
+  }
+
+  .auth-modal button.custom-captcha-refresh {
+    width: 48px;
+  }
+
+  .auth-modal h2 {
+    font-size: 18px;
   }
 
   .auth-field-label,
@@ -1043,21 +1042,33 @@ body:has(.auth-overlay:not(.hidden)) {
     font-size: 12px;
   }
 
-  .auth-label-wrap { font-size: 14px; }
+  .auth-label-wrap { font-size: 13px; line-height: 1.4; }
 
-  .auth-hint { font-size: 14px; }
+  .auth-hint {
+    margin: 0;
+    font-size: 12px;
+  }
 
-  .auth-modal input { font-size: 16px; }
+  .auth-modal input {
+    padding: 10px 14px;
+    font-size: 16px;
+  }
 
-  .auth-modal button[type="submit"] { font-size: 16px; }
+  .auth-modal button[type="submit"] {
+    padding: 12px 16px;
+    font-size: 16px;
+  }
 
-  .auth-error { font-size: 14px; }
+  .auth-error {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
 
-  .auth-modal button.code-resend { font-size: 14px; }
+  .auth-modal button.code-resend { font-size: 13px; }
 
   .auth-modal .code-boxes input {
     max-width: 46px;
-    height: 50px;
+    height: 46px;
     font-size: 20px;
   }
 }

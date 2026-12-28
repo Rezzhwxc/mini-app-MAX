@@ -57,8 +57,13 @@ app.use((err, req, res, next) => {
 
 /* ==================== 2. КОНФИГУРАЦИЯ И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==================== */
 
-const PORT = process.env.PORT || 3000;
-const ONEC_BASE_URL = (process.env.ONEC_BASE_URL || "http://100.125.44.46/InfoBase/hs/api").replace(/\/+$/, "");
+const HOST = process.env.HOST || "127.0.0.1";
+const PORT = Number(process.env.PORT) || 3000;
+const ONEC_BASE_URL = String(process.env.ONEC_BASE_URL || "").replace(/\/+$/, "");
+
+if (!ONEC_BASE_URL) {
+    throw new Error("ONEC_BASE_URL не задан: укажите адрес HTTP-сервиса 1С в .env.local или переменных окружения");
+}
 
 if (!process.env.SESSION_SECRET) {
     console.warn("SESSION_SECRET не задан: используется случайный ключ, сессии сбросятся после перезапуска");
@@ -729,7 +734,8 @@ app.post("/api/auth/verify-code", async (req, res) => {
 app.get("/api/auth/me", (req, res) => {
     const session = verifySession(req.headers.cookie);
     if (!session) {
-        return res.status(401).json({ authorized: false });
+        // 200 с authorized:false, чтобы браузер не писал 401 в консоль при старте.
+        return res.json({ authorized: false });
     }
     // Старый cookie мог содержать ФИО — заменяем его сессией только с ID.
     if (session.legacyName) {
@@ -1055,6 +1061,6 @@ app.use((err, req, res, next) => {
 
 /* ==================== 8. ЗАПУСК ==================== */
 
-app.listen(PORT, () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+app.listen(PORT, HOST, () => {
+    console.log(`Server listening on http://${HOST}:${PORT}`);
 });

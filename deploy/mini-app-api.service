@@ -1,0 +1,31 @@
+[Unit]
+Description=Buffet NPK API (MAX mini-app)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=buffet
+Group=buffet
+WorkingDirectory=/opt/buffet/mini-app-MAX
+EnvironmentFile=/etc/buffet/mini-app-api.env
+Environment=NODE_ENV=production
+# Проверьте путь к node командой `command -v node`; при установке из пакетов это обычно /usr/bin/node.
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+
+# Ограничения безопасности systemd
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+# Единственный каталог, куда сервису разрешено писать: привязки MAX → сотрудник.
+ReadWritePaths=/var/lib/buffet/mini-app-MAX
+
+[Install]
+WantedBy=multi-user.target

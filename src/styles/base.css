@@ -12,6 +12,7 @@
  */
 
 /* ==================== 1. ШРИФТ ==================== */
+/* Inter подключается локально через @font-face в styles/index.css. */
 
 /* ==================== 2. БАЗА ==================== */
 
@@ -321,7 +322,7 @@ img {
 }
 
 .skeleton-btn {
-    height: 40px;
+    height: 36px;
     width: 46%;
     margin-top: 0;
 }
@@ -337,4 +338,100 @@ img {
     .skeleton-line {
         animation: none;
     }
+}
+
+/* ==================== 9. ФОН «БУФЕТ» (ПК) ==================== */
+
+/* Светлая тема: узоры картинки белые и на светлом фоне сливаются,
+   поэтому инвертируем их в тёмные — рисунок читается и не мешает контенту. */
+@media (min-width: 861px) and (prefers-color-scheme: light) {
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: url("/fon-buffet.png") center / cover no-repeat;
+        filter: invert(1);
+        opacity: 0.12;
+    }
+}
+
+/* Тёмная тема: белые узоры и так видны — приглушаем их тёмной накладкой,
+   чтобы светлый текст оставался читаемым. */
+@media (min-width: 861px) and (prefers-color-scheme: dark) {
+    body {
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: cover;
+        background-attachment: fixed;
+        background-image:
+            linear-gradient(rgba(25, 27, 32, 0.95), rgba(25, 27, 32, 0.95)),
+            url("/fon-buffet.png");
+    }
+}
+
+/* ==================== 9.1 ФОН «БУФЕТ» — НОВОГОДНИЙ (тема «winter») ==================== */
+
+/* В зимней теме тот же принцип, но картинка с новогодними узорами. */
+@media (min-width: 861px) and (prefers-color-scheme: light) {
+    :root[data-theme="winter"] body::before {
+        background-image: url("/fon-buffet-winter.png");
+    }
+}
+
+@media (min-width: 861px) and (prefers-color-scheme: dark) {
+    :root[data-theme="winter"] body {
+        background-image:
+            linear-gradient(rgba(25, 27, 32, 0.95), rgba(25, 27, 32, 0.95)),
+            url("/fon-buffet-winter.png");
+    }
+}
+
+/* ==================== 10. ЗИМНЯЯ ГИРЛЯНДА (ПК, тема «winter») ==================== */
+
+/* Сезонное украшение: лента-гирлянда по верхнему краю страницы меню (.menu есть
+   только там). Включается атрибутом data-theme="winter" на <html> — тема задаётся
+   константой THEME в src/theme.ts. Изображение масштабируется по высоте и
+   повторяется по горизонтали (background-repeat: repeat-x) — лента тянется
+   бесконечно. Позиционируется от начала документа и при прокрутке уезжает вместе с ним. */
+@media (min-width: 861px) {
+    :root[data-theme="winter"] .menu::after {
+        content: "";
+        position: absolute;
+        top: 16px;
+        left: 0;
+        right: 0;
+        height: 56px;
+        z-index: 9000;
+        pointer-events: none;
+        background-image: url("/garland.png");
+        background-position: top left;
+        background-size: auto 100%;
+        background-repeat: repeat-x;
+    }
+
+    /* Отступ под гирляндой (чтобы интерфейс не прилипал) и место под шапкой. */
+    :root[data-theme="winter"] .menu {
+        margin-top: 88px;
+    }
+}
+
+/* ==================== 11. НОВОГОДНЯЯ ШАПКА НАД «М» (тема «winter») ==================== */
+
+/* Сезонное украшение: шапка Санты сидит на первой букве заголовка «МЕНЮ».
+   Включается атрибутом data-theme="winter" на <html>. */
+:root[data-theme="winter"] .menu-title {
+    position: relative;
+}
+
+:root[data-theme="winter"] .menu-title::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    bottom: calc(100% - 16px);
+    width: 40px;
+    height: 30px;
+    background: url("/hat.png") center bottom / contain no-repeat;
+    pointer-events: none;
 }
